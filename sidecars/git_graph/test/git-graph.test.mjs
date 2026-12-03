@@ -465,4 +465,8 @@ test('cdp-sidebar resolves DevToolsActivePort, reads port safely, and generates 
   assert.match(script, /data-agy-codex-sync-root="sidebar-btn"/);
   assert.match(script, /data-agy-powertools-root="management"/);
   assert.match(script, /TAB_TITLES\.includes\(text\)/);
+  assert.match(script, /querySelectorAll\([\s\S]*data-visible="true"/);
+  assert.match(script, /getBoundingClientRect\(\)/);
+  assert.match(script, /bg-background/);
+  assert.match(script, /border-border/);
 });

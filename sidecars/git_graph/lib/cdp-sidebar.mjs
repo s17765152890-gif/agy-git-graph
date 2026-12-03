@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const INJECT_VERSION = '1.2.0';
+const INJECT_VERSION = '1.2.1';
 const SIDECAR_ID = 'agy-git-graph/git_graph';
 
 /**
@@ -79,9 +79,17 @@ export function buildSidebarInjectionScript({ sidecarId = SIDECAR_ID } = {}) {
     const isOfficialSidePanelOpen = () =>
       document.querySelector('[data-testid="toggle-aux-sidebar"]')?.getAttribute('aria-expanded') === 'true';
 
-    const isGitGraphVisible = () =>
-      isOfficialSidePanelOpen() &&
-      document.querySelector(\`[data-testid="sidecar-iframe-slot"][data-sidecar-id="\${SIDECAR_ID}"]\`)?.getAttribute('data-visible') === 'true';
+    const isGitGraphVisible = () => {
+      if (!isOfficialSidePanelOpen()) return false;
+      const slots = document.querySelectorAll(
+        \`[data-testid="sidecar-iframe-slot"][data-sidecar-id="\${SIDECAR_ID}"][data-visible="true"]\`
+      );
+      for (const slot of slots) {
+        const rect = slot.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) return true;
+      }
+      return false;
+    };
 
     const updateButtonState = () => {
       const btn = document.querySelector(\`[\${BTN_ATTR}="sidebar-btn"]\`);
@@ -89,11 +97,11 @@ export function buildSidebarInjectionScript({ sidecarId = SIDECAR_ID } = {}) {
       const active = isGitGraphVisible();
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
       if (active) {
-        btn.classList.add('bg-sidebar-muted', 'text-foreground');
-        btn.classList.remove('bg-transparent', 'text-secondary-foreground');
+        btn.classList.add('bg-background', 'text-foreground', 'border-border', 'shadow-xs');
+        btn.classList.remove('bg-transparent', 'text-secondary-foreground', 'border-transparent', 'hover:bg-sidebar-muted');
       } else {
-        btn.classList.remove('bg-sidebar-muted', 'text-foreground');
-        btn.classList.add('bg-transparent', 'text-secondary-foreground');
+        btn.classList.remove('bg-background', 'text-foreground', 'border-border', 'shadow-xs');
+        btn.classList.add('bg-transparent', 'text-secondary-foreground', 'border-transparent', 'hover:bg-sidebar-muted');
       }
     };
 
@@ -178,7 +186,7 @@ export function buildSidebarInjectionScript({ sidecarId = SIDECAR_ID } = {}) {
         btn = document.createElement('button');
         btn.type = 'button';
         btn.setAttribute(BTN_ATTR, 'sidebar-btn');
-        btn.className = 'agy-button agy-button-custom inline-flex items-center font-medium transition-colors select-none outline-none cursor-pointer disabled:opacity-50 flex-grow w-full justify-start select-none font-normal min-w-0 gap-1.5 px-2 rounded-lg py-1.5 bg-transparent text-secondary-foreground hover:bg-sidebar-muted hover:text-foreground';
+        btn.className = 'agy-button agy-button-custom inline-flex items-center font-medium transition-colors select-none outline-none cursor-pointer disabled:opacity-50 flex-grow w-full justify-start select-none font-normal min-w-0 gap-1.5 px-2 rounded-lg py-1.5 border border-transparent bg-transparent text-secondary-foreground hover:bg-sidebar-muted hover:text-foreground';
         btn.title = '打开/收起官方右侧栏「Git Graph」';
         btn.innerHTML = '<span class="shrink-0 flex items-center"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="7" r="2.5"/><path d="M6 8.5v7"/><path d="M18 9.5c0 4-12 2.5-12 6"/></svg></span><span class="truncate">Git Graph</span>';
         btn.addEventListener('click', () => { void toggleOfficialSidePanel(); });
@@ -204,7 +212,7 @@ export function buildSidebarInjectionScript({ sidecarId = SIDECAR_ID } = {}) {
       childList: true,
       subtree: true,
       attributes: true,
-      attributeFilter: ['aria-expanded', 'data-visible'],
+      attributeFilter: ['aria-expanded', 'data-visible', 'style'],
     });
     mountSidebarButton();
 

@@ -1,7 +1,7 @@
 {
   "name": "agy-git-graph",
   "displayName": "Git Graph (提交图)",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "在 Antigravity 左侧导航栏挂载一键快捷按钮，点击保留当前会话并弹出/收起右侧 Git 面板：查看工作区更改、提交代码、按分支筛选并浏览多分支可视化提交图与单次提交 Diff。",
   "author": {
     "name": "s17765152890-gif",
