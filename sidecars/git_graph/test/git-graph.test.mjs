@@ -468,5 +468,5 @@ test('cdp-sidebar resolves DevToolsActivePort, reads port safely, and generates 
   assert.match(script, /querySelectorAll\([\s\S]*data-visible="true"/);
   assert.match(script, /getBoundingClientRect\(\)/);
   assert.match(script, /bg-background/);
-  assert.match(script, /border-border/);
+  assert.doesNotMatch(script, /\bborder-transparent\b|\bborder-border\b/);
 });

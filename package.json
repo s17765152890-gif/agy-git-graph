@@ -1,6 +1,6 @@
 {
   "name": "agy-git-graph",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "type": "module",
   "description": "DSH-style Git changes, commit box, diff viewer, and multi-branch SVG commit graph side panel plugin for Google Antigravity 2.0.",
   "license": "MIT",
