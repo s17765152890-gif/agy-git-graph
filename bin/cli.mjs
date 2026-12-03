@@ -48,11 +48,9 @@ Usage:
 function copyRuntimeFiles(targetDir) {
   const items = [
     ['plugin.json', false],
-    ['mcp_config.json', false],
     ['README.md', false],
     ['LICENSE', false],
     ['assets', true],
-    ['mcp', true],
     ['skills', true],
     ['sidecars/git_graph/sidecar.json', false],
     ['sidecars/git_graph/server.mjs', false],

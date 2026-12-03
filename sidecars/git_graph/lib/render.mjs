@@ -30,12 +30,7 @@ export function powertoolsFontCss() {
   }
 }
 
-export function renderIndexHtml({ mcpBridgeScript = '' } = {}) {
-  let html = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+export function renderIndexHtml() {
+  return readFileSync(new URL('../index.html', import.meta.url), 'utf8')
     .replace('/*__POWERTOOLS_FONT_CSS__*/', () => powertoolsFontCss());
-  if (mcpBridgeScript) {
-    const safeScript = mcpBridgeScript.replace(/<\/script/gi, '<\\/script');
-    html = html.replace('<!--__MCP_APP_BRIDGE__-->', () => `<script>\n${safeScript}\n</script>`);
-  }
-  return html;
 }

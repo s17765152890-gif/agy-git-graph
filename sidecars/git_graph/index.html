@@ -344,7 +344,6 @@
     </header>
     <div id="drawerBody"></div>
   </dialog>
-  <!--__MCP_APP_BRIDGE__-->
   <script>
     'use strict';
 
@@ -354,10 +353,6 @@
     const timeFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
     const relativeFormat = new Intl.RelativeTimeFormat('zh-CN', { numeric: 'auto' });
     const emptyStatus = { staged: [], unstaged: [] };
-    const mcpBridge = globalThis.__AGY_MCP_EXT_APPS__ || null;
-    let mcpApp = null;
-    let mcpConnectPromise = null;
-    let bootedFromToolResult = false;
     let selected = '';
     let repos = [];
     let repoState = null;
@@ -384,45 +379,7 @@
       $('notice').dataset.error = isError;
     }
 
-    function applyHostCtx(ctx) {
-      if (!ctx || !mcpBridge) return;
-      if (ctx.theme) {
-        document.documentElement.dataset.theme = ctx.theme;
-        mcpBridge.applyDocumentTheme?.(ctx.theme);
-      }
-      if (ctx.styles?.variables) {
-        mcpBridge.applyHostStyleVariables?.(ctx.styles.variables);
-      }
-    }
-
-    function parseToolResultPayload(result) {
-      if (result?.structuredContent && typeof result.structuredContent === 'object') {
-        return result.structuredContent;
-      }
-      const text = result?.content?.[0]?.text;
-      if (typeof text === 'string' && text.trim()) {
-        try {
-          return JSON.parse(text);
-        } catch {
-          return { ok: !result.isError, message: text };
-        }
-      }
-      return {};
-    }
-
     async function api(route, data = {}) {
-      if (mcpApp) {
-        if (mcpConnectPromise) await mcpConnectPromise;
-        const result = await mcpApp.callServerTool({
-          name: 'git_graph_rpc',
-          arguments: { route, payload: data },
-        });
-        const payload = parseToolResultPayload(result);
-        if (result?.isError || payload?.ok === false) {
-          throw new Error(payload?.error || payload?.message || 'MCP RPC 调用失败');
-        }
-        return payload;
-      }
       const response = await fetch('/api/' + route, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -968,30 +925,7 @@
     });
 
     renderState();
-    if (mcpBridge) {
-      mcpApp = new mcpBridge.App({ name: 'Git Graph', version: '1.1.0' }, {});
-      mcpApp.onhostcontextchanged = applyHostCtx;
-      mcpApp.ontoolresult = (result) => {
-        const data = parseToolResultPayload(result);
-        if (Array.isArray(data?.repos)) {
-          bootedFromToolResult = true;
-          repos = data.repos;
-          const preferred = data.initialRepoPath || '';
-          const next = [preferred, selected].find((path) => repos.some((repo) => repo.path === path));
-          switchRepo(next || repos[0]?.path || '');
-          renderRepoOptions();
-          void refreshState();
-        }
-      };
-      mcpConnectPromise = mcpApp.connect().then(() => {
-        applyHostCtx(mcpApp.getHostContext());
-        if (!bootedFromToolResult) return refreshRepos();
-      }).catch((error) => {
-        notice(error?.message || '连接 Antigravity MCP App 失败', true);
-      });
-    } else {
-      refreshRepos();
-    }
+    refreshRepos();
   </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { startCdpSidebarInjector } from './lib/cdp-sidebar.mjs';
 import { InputError } from './lib/git.mjs';
 import { createHandlers } from './lib/handlers.mjs';
 import { renderIndexHtml } from './lib/render.mjs';
@@ -102,5 +102,6 @@ if (process.argv.includes('--standalone')) {
   const app = new SidecarApp();
   app.page('/', () => renderHtml());
   for (const [route, handler] of Object.entries(handlers)) app.api(route, handler);
+  startCdpSidebarInjector();
   app.run();
 }

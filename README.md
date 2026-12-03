@@ -3,12 +3,9 @@
 [![npm version](https://img.shields.io/npm/v/agy-git-graph.svg)](https://www.npmjs.com/package/agy-git-graph)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-在 **Google Antigravity 2.0** 中提供两种入口查看 Git 工作区更改、快捷提交、Diff 预览与多分支 SVG 可视化提交图（Commit Graph），运行时零外部 npm 依赖：
+在 **Google Antigravity 2.0** 左侧主导航栏（`Codex 同步` / `Powertools` 下方）挂载一键快捷按钮 **Git Graph**：点击后保留当前工作会话，自动展开/收起右侧官方 `Git` 侧边栏，支持查看工作区更改、快捷提交、Diff 预览与多分支 SVG 可视化提交图（Commit Graph），零外部 npm 依赖。
 
-- **左侧主导航栏一级入口（MCP App Global View）**：一点直达全页双栏 Git Graph 视图（自适应亮/暗主题）。
-- **右侧辅助侧边栏（Sidecar Aux Pane）**：在对话旁常驻窄屏紧凑 Git 面板。
-
-A lightweight, zero-dependency Git plugin for **Google Antigravity 2.0** with both a **1-click left-sidebar full-page view** (via official MCP App `global` entrypoint) and a **right-hand sidecar panel**, providing working-tree changes, quick commits, colored diffs, branch filtering, and a multi-branch SVG commit graph.
+A lightweight, zero-dependency Git plugin for **Google Antigravity 2.0** that mounts a 1-click **Git Graph** quick-launch button in the left navigation bar to toggle the right-hand `Git` sidecar panel alongside your conversation, providing working-tree changes, quick commits, colored diffs, branch filtering, and a multi-branch SVG commit graph.
 
 ---
 
