@@ -421,6 +421,9 @@ test('CLI supports --version, install, status, and uninstall without copying tes
   const installedRoot = join(pluginsDir, 'agy-git-graph');
   assert.match(installOut, /Installed agy-git-graph/);
   assert.equal(existsSync(join(installedRoot, 'plugin.json')), true);
+  assert.equal(existsSync(join(installedRoot, 'mcp_config.json')), true);
+  assert.equal(existsSync(join(installedRoot, 'mcp', 'server.mjs')), true);
+  assert.equal(existsSync(join(installedRoot, 'mcp', 'ext-apps-bridge.js')), true);
   assert.equal(existsSync(join(installedRoot, 'sidecars', 'git_graph', 'server.mjs')), true);
   assert.equal(existsSync(join(installedRoot, 'sidecars', 'git_graph', 'lib', 'git.mjs')), true);
   assert.equal(existsSync(join(installedRoot, 'skills', 'agy-git-graph', 'SKILL.md')), true);
@@ -432,4 +435,109 @@ test('CLI supports --version, install, status, and uninstall without copying tes
   const uninstallOut = await runCli('uninstall', '--dir', pluginsDir);
   assert.match(uninstallOut, /Removed agy-git-graph/);
   assert.equal(existsSync(installedRoot), false);
+});
+
+test('MCP App server exposes global entrypoint, valid ui:// HTML, and Git RPCs over stdio', async (t) => {
+  const root = await makeRepo(t);
+  write(root, 'mcp.txt', 'hello mcp\n');
+  const { hash } = await createCommit(root, { message: 'MCP commit', stageAllIfEmpty: true });
+
+  const mcpServerPath = fileURLToPath(new URL('../../../mcp/server.mjs', import.meta.url));
+  const child = spawn(process.execPath, [mcpServerPath], {
+    windowsHide: true,
+    stdio: ['pipe', 'pipe', 'pipe'],
+  });
+  const closed = new Promise((resolve) => child.once('close', resolve));
+  t.after(async () => {
+    try { child.stdin.end(); } catch {}
+    if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+    await closed;
+  });
+
+  const pending = new Map();
+  let buffer = '';
+  let stderr = '';
+  child.stderr.on('data', (d) => { stderr += d; });
+  child.stdout.on('data', (chunk) => {
+    buffer += chunk;
+    const lines = buffer.split(/\r?\n/);
+    buffer = lines.pop() ?? '';
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const msg = JSON.parse(line);
+      const wait = pending.get(msg.id);
+      if (wait) {
+        pending.delete(msg.id);
+        wait.resolve(msg);
+      }
+    }
+  });
+
+  let nextId = 1;
+  const rpc = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = nextId++;
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`MCP RPC timeout on ${method}: ${stderr}`));
+    }, 10000);
+    pending.set(id, {
+      resolve: (msg) => {
+        clearTimeout(timer);
+        if (msg.error) reject(new Error(msg.error.message));
+        else resolve(msg.result);
+      },
+    });
+    child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
+  });
+
+  const init = await rpc('initialize', { protocolVersion: '2025-03-26', clientInfo: { name: 'test', version: '1' } });
+  assert.ok(init.capabilities.tools);
+  assert.ok(init.capabilities.resources);
+  child.stdin.write(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }) + '\n');
+
+  const { tools } = await rpc('tools/list');
+  const openTool = tools.find((item) => item.name === 'open_git_graph');
+  const rpcTool = tools.find((item) => item.name === 'git_graph_rpc');
+  assert.equal(openTool._meta.ui.resourceUri, 'ui://git-graph/app.html');
+  assert.deepEqual(openTool._meta['com.google.antigravity/ui'].entrypoints, [{ type: 'global', title: 'Git Graph' }]);
+  assert.deepEqual(rpcTool._meta.ui.visibility, ['app']);
+
+  const { resources } = await rpc('resources/list');
+  assert.equal(resources[0].uri, 'ui://git-graph/app.html');
+  assert.equal(resources[0].mimeType, 'text/html;profile=mcp-app');
+
+  const { contents } = await rpc('resources/read', { uri: 'ui://git-graph/app.html' });
+  assert.equal(contents[0].mimeType, 'text/html;profile=mcp-app');
+  const html = contents[0].text;
+  assert.ok(Buffer.byteLength(html, 'utf8') < 10 * 1024 * 1024);
+  assert.match(html, /__AGY_MCP_EXT_APPS__/);
+  assert.doesNotMatch(html, /<!--__MCP_APP_BRIDGE__-->/);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.equal(scripts.length, 2);
+  assert.doesNotThrow(() => new Script(scripts[1][1]));
+
+  const opened = await rpc('tools/call', { name: 'open_git_graph', arguments: {} });
+  assert.equal(opened.structuredContent.ok, true);
+  assert.ok(Array.isArray(opened.structuredContent.repos));
+
+  const stateRes = await rpc('tools/call', {
+    name: 'git_graph_rpc',
+    arguments: { route: 'repo/state', payload: { repoPath: root } },
+  });
+  assert.equal(stateRes.isError, undefined);
+  assert.equal(stateRes.structuredContent.ok, true);
+  assert.equal(stateRes.structuredContent.repo.headHash, hash);
+
+  const detailRes = await rpc('tools/call', {
+    name: 'git_graph_rpc',
+    arguments: { route: 'repo/commit-detail', payload: { repoPath: root, hash } },
+  });
+  assert.equal(detailRes.structuredContent.ok, true);
+  assert.equal(detailRes.structuredContent.subject, 'MCP commit');
+
+  const badRoute = await rpc('tools/call', {
+    name: 'git_graph_rpc',
+    arguments: { route: 'repo/nonexistent', payload: {} },
+  });
+  assert.equal(badRoute.isError, true);
 });

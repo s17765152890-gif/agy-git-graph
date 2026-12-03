@@ -7,21 +7,85 @@
   <style>
     :root {
       color-scheme: dark;
-      --bg: #0f0f11;
-      --surface: #141416;
-      --surface-2: #1b1b1e;
-      --border: rgba(255,255,255,0.08);
-      --text: #ededef;
-      --text-secondary: #a1a1aa;
+      --bg: var(--color-background-primary, #0f0f11);
+      --surface: var(--color-background-secondary, #141416);
+      --surface-2: var(--color-background-tertiary, #1b1b1e);
+      --hover-bg: #29292e;
+      --even-row: #121214;
+      --active-row: #222331;
+      --border: var(--color-border-primary, rgba(255,255,255,0.08));
+      --drawer-border: #35353d;
+      --text: var(--color-text-primary, #ededef);
+      --text-secondary: var(--color-text-secondary, #a1a1aa);
       --muted: #71717a;
-      --ui-font-default: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      --ui-font-default: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", sans-serif);
       --ui-font: var(--ui-font-default);
       --ui-font-weight: 400;
       --mono: "Cascadia Code", Consolas, monospace;
       --accent: #a5b4fc;
+      --branch-bg: #1c1d2c;
+      --branch-mark: #818cf8;
+      --primary-bg: #4f46b6;
+      --primary-hover: #6057d2;
+      --primary-border: #6b61df;
+      --primary-text: #ffffff;
       --green: #86efac;
+      --green-bg: #162820;
       --red: #fda4af;
+      --red-bg: #311b23;
+      --red-border: #723545;
       --amber: #fcd34d;
+      --amber-bg: #282117;
+      --info-fg: #7dd3fc;
+      --info-bg: #132534;
+      --hunk-fg: #a5b4fc;
+      --hunk-bg: #1c2036;
+      --ref-head-fg: #a7f3d0;
+      --ref-head-bg: #15352d;
+      --ref-local-fg: #bae6fd;
+      --ref-local-bg: #153045;
+      --ref-remote-fg: #cbd5e1;
+      --ref-remote-border: #374151;
+      --ref-tag-bg: #392b15;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: var(--color-background-primary, #faf8f5);
+      --surface: var(--color-background-secondary, #f3efe8);
+      --surface-2: var(--color-background-tertiary, #eae4da);
+      --hover-bg: #e1d9cc;
+      --even-row: #f5f1ea;
+      --active-row: #e6e9f8;
+      --border: var(--color-border-primary, rgba(24,24,27,0.12));
+      --drawer-border: rgba(24,24,27,0.2);
+      --text: var(--color-text-primary, #1f1f23);
+      --text-secondary: var(--color-text-secondary, #57534e);
+      --muted: #78716c;
+      --accent: #4338ca;
+      --branch-bg: #e5e7fb;
+      --branch-mark: #4f46e5;
+      --primary-bg: #4338ca;
+      --primary-hover: #3730a3;
+      --primary-border: #3730a3;
+      --primary-text: #ffffff;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --red: #be123c;
+      --red-bg: #ffe4e6;
+      --red-border: #fda4af;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --info-fg: #0369a1;
+      --info-bg: #e0f2fe;
+      --hunk-fg: #4338ca;
+      --hunk-bg: #e0e7ff;
+      --ref-head-fg: #047857;
+      --ref-head-bg: #d1fae5;
+      --ref-local-fg: #0369a1;
+      --ref-local-bg: #e0f2fe;
+      --ref-remote-fg: #475569;
+      --ref-remote-border: #cbd5e1;
+      --ref-tag-bg: #fef3c7;
     }
     /*__POWERTOOLS_FONT_CSS__*/
     * { box-sizing: border-box; }
@@ -36,7 +100,7 @@
       min-width: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2);
     }
     button { cursor: pointer; padding: 3px 8px; }
-    button:hover:not(:disabled) { background: #29292e; }
+    button:hover:not(:disabled) { background: var(--hover-bg); }
     button:disabled { opacity: .45; cursor: default; }
     button:focus-visible, input:focus-visible, select:focus-visible,
     textarea:focus-visible, summary:focus-visible, [role="separator"]:focus-visible {
@@ -55,9 +119,9 @@
     #repos { flex: 1 1 105px; width: 0; }
     .branch {
       max-width: 44%; padding: 3px 7px; display: flex; gap: 5px; align-items: center;
-      color: var(--accent); background: #1c1d2c; border-radius: 5px;
+      color: var(--accent); background: var(--branch-bg); border-radius: 5px;
     }
-    .branch-mark { color: #818cf8; flex: none; }
+    .branch-mark { color: var(--branch-mark); flex: none; }
     #branchCounts { color: var(--text-secondary); flex: none; white-space: nowrap; }
     .repo-form {
       display: flex; align-items: center; gap: 5px; padding: 7px 10px;
@@ -65,7 +129,7 @@
     }
     .repo-form input { flex: 1; }
     .notice { padding: 5px 10px; color: var(--text-secondary); overflow-wrap: anywhere; max-height: 6em; overflow: auto; }
-    .notice[data-error="true"] { color: var(--red); background: #361d26; }
+    .notice[data-error="true"] { color: var(--red); background: var(--red-bg); }
     main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .section-bar, .history-bar {
       display: flex; align-items: center; gap: 6px; flex: none;
@@ -90,10 +154,10 @@
     }
     .commit-form textarea::placeholder, input::placeholder { color: var(--text-secondary); }
     .primary {
-      background: #4f46b6; border-color: #6b61df; font-weight: 650;
-      align-self: stretch; min-height: 27px;
+      background: var(--primary-bg); border-color: var(--primary-border); color: var(--primary-text);
+      font-weight: 650; align-self: stretch; min-height: 27px;
     }
-    .primary:hover:not(:disabled) { background: #6057d2; }
+    .primary:hover:not(:disabled) { background: var(--primary-hover); }
     .change-header {
       display: flex; align-items: center; justify-content: space-between;
       gap: 4px; padding: 3px 10px; border-top: 1px solid var(--border);
@@ -112,23 +176,23 @@
     .file-name { flex: 0 1 auto; }
     .file-status {
       display: grid; place-items: center; flex: 0 0 16px; height: 16px; border-radius: 4px;
-      color: var(--amber); background: #282117; font: 10px var(--mono);
+      color: var(--amber); background: var(--amber-bg); font: 10px var(--mono);
     }
-    .file-status[data-status="A"], .file-status[data-status="?"] { color: var(--green); background: #162820; }
-    .file-status[data-status="D"], .file-status[data-status="U"] { color: var(--red); background: #311b23; }
-    .file-status[data-status="R"], .file-status[data-status="C"] { color: #7dd3fc; background: #132534; }
+    .file-status[data-status="A"], .file-status[data-status="?"] { color: var(--green); background: var(--green-bg); }
+    .file-status[data-status="D"], .file-status[data-status="U"] { color: var(--red); background: var(--red-bg); }
+    .file-status[data-status="R"], .file-status[data-status="C"] { color: var(--info-fg); background: var(--info-bg); }
     .row-actions { display: flex; align-items: center; flex: none; opacity: 0; }
     .change-row:hover .row-actions, .change-row:focus-within .row-actions,
     .row-actions:has(.confirm) { opacity: 1; }
     @media (hover: none) { .row-actions { opacity: 1; } }
     .row-actions button { height: 23px; min-width: 22px; padding: 0 4px; }
-    .row-actions .confirm { color: var(--red); border-color: #723545; background: #331b24; }
+    .row-actions .confirm { color: var(--red); border-color: var(--red-border); background: var(--red-bg); }
     #splitter {
       flex: 0 0 7px; background: var(--surface); border-block: 1px solid var(--border);
       cursor: row-resize; touch-action: none; display: grid; place-items: center;
     }
-    #splitter::before { content: ""; height: 2px; width: 26px; background: #41414b; border-radius: 2px; }
-    #splitter:hover::before, #splitter:focus-visible::before { background: var(--accent); }
+    #splitter::before { content: ""; height: 2px; width: 26px; background: var(--muted); opacity: .45; border-radius: 2px; }
+    #splitter:hover::before, #splitter:focus-visible::before { background: var(--accent); opacity: 1; }
     #history { flex: 1; min-height: 0; display: flex; flex-direction: column; }
     .history-bar { border-bottom: 1px solid var(--border); }
     .history-bar h1 { white-space: nowrap; margin-right: 3px; }
@@ -141,8 +205,8 @@
       display: grid; grid-template-columns: var(--lane-width) minmax(0, 1fr) auto;
       align-items: center; gap: 6px; text-align: left; background: var(--bg);
     }
-    .commit-row:nth-child(even) { background: #121214; }
-    .commit-row:hover:not(:disabled), .commit-row[aria-current="true"] { background: #222331; }
+    .commit-row:nth-child(even) { background: var(--even-row); }
+    .commit-row:hover:not(:disabled), .commit-row[aria-current="true"] { background: var(--active-row); }
     .commit-row svg { display: block; overflow: hidden; }
     .commit-center { display: flex; align-items: center; gap: 4px; overflow: hidden; min-width: 0; }
     .subject { flex: 1 1 50px; }
@@ -151,19 +215,30 @@
       max-width: 118px; min-width: 18px; padding: 0 4px; border: 1px solid transparent;
       border-radius: 4px; font-size: 10px; line-height: 15px;
     }
-    .ref.head { color: #a7f3d0; background: #15352d; }
-    .ref.local { color: #bae6fd; background: #153045; }
-    .ref.remote { color: #cbd5e1; border-color: #374151; }
-    .ref.tag { color: var(--amber); background: #392b15; }
+    .ref.head { color: var(--ref-head-fg); background: var(--ref-head-bg); }
+    .ref.local { color: var(--ref-local-fg); background: var(--ref-local-bg); }
+    .ref.remote { color: var(--ref-remote-fg); border-color: var(--ref-remote-border); }
+    .ref.tag { color: var(--amber); background: var(--ref-tag-bg); }
     .commit-meta { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 10px; }
     .commit-author { max-width: 64px; }
     @media (max-width: 440px) { .commit-author { display: none; } }
     @media (max-width: 325px) { .commit-time { display: none; } .toolbar, .history-bar { gap: 4px; } }
+    @media (min-width: 960px) {
+      main { flex-direction: row; }
+      #changes { flex: 0 0 360px; width: 360px; border-right: 1px solid var(--border); }
+      #changesBody { max-height: none; flex: 1; }
+      #splitter { display: none; }
+      #history { flex: 1; min-width: 0; }
+      #repos { max-width: 320px; }
+      #branchFilter { max-width: 240px; }
+      #search { max-width: 240px; }
+      .commit-author { max-width: 120px; }
+    }
     .empty { padding: 8px 12px; color: var(--text-secondary); }
     #more { display: block; margin: 8px auto; }
     dialog {
       inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: min(78dvh, 100%);
-      padding: 0; border: 1px solid #35353d; border-radius: 12px 12px 0 0;
+      padding: 0; border: 1px solid var(--drawer-border); border-radius: 12px 12px 0 0;
       background: var(--surface); color: var(--text);
     }
     dialog[open] { display: flex; flex-direction: column; }
@@ -185,16 +260,16 @@
       display: flex; width: 100%; align-items: center; gap: 6px;
       border: 0; border-radius: 0; padding: 4px 10px; background: transparent; text-align: left;
     }
-    .commit-files button[aria-current="true"] { background: #222331; }
+    .commit-files button[aria-current="true"] { background: var(--active-row); }
     .commit-files .file-path { flex: 1; }
     .stat { font: 10px var(--mono); white-space: nowrap; }
     .stat.add { color: var(--green); }
     .stat.del { color: var(--red); }
     .diff { margin: 0; overflow-x: auto; font: 11px/1.6 var(--mono); tab-size: 4; }
     .diff span { display: block; min-width: 100%; width: max-content; padding: 0 9px; }
-    .diff .addition { color: var(--green); background: #162820; }
-    .diff .deletion { color: var(--red); background: #311b23; }
-    .diff .hunk { color: #a5b4fc; background: #1c2036; }
+    .diff .addition { color: var(--green); background: var(--green-bg); }
+    .diff .deletion { color: var(--red); background: var(--red-bg); }
+    .diff .hunk { color: var(--hunk-fg); background: var(--hunk-bg); }
     .diff .header { color: var(--text-secondary); background: var(--surface-2); }
   </style>
 </head>
@@ -269,6 +344,7 @@
     </header>
     <div id="drawerBody"></div>
   </dialog>
+  <!--__MCP_APP_BRIDGE__-->
   <script>
     'use strict';
 
@@ -278,6 +354,10 @@
     const timeFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
     const relativeFormat = new Intl.RelativeTimeFormat('zh-CN', { numeric: 'auto' });
     const emptyStatus = { staged: [], unstaged: [] };
+    const mcpBridge = globalThis.__AGY_MCP_EXT_APPS__ || null;
+    let mcpApp = null;
+    let mcpConnectPromise = null;
+    let bootedFromToolResult = false;
     let selected = '';
     let repos = [];
     let repoState = null;
@@ -304,7 +384,45 @@
       $('notice').dataset.error = isError;
     }
 
+    function applyHostCtx(ctx) {
+      if (!ctx || !mcpBridge) return;
+      if (ctx.theme) {
+        document.documentElement.dataset.theme = ctx.theme;
+        mcpBridge.applyDocumentTheme?.(ctx.theme);
+      }
+      if (ctx.styles?.variables) {
+        mcpBridge.applyHostStyleVariables?.(ctx.styles.variables);
+      }
+    }
+
+    function parseToolResultPayload(result) {
+      if (result?.structuredContent && typeof result.structuredContent === 'object') {
+        return result.structuredContent;
+      }
+      const text = result?.content?.[0]?.text;
+      if (typeof text === 'string' && text.trim()) {
+        try {
+          return JSON.parse(text);
+        } catch {
+          return { ok: !result.isError, message: text };
+        }
+      }
+      return {};
+    }
+
     async function api(route, data = {}) {
+      if (mcpApp) {
+        if (mcpConnectPromise) await mcpConnectPromise;
+        const result = await mcpApp.callServerTool({
+          name: 'git_graph_rpc',
+          arguments: { route, payload: data },
+        });
+        const payload = parseToolResultPayload(result);
+        if (result?.isError || payload?.ok === false) {
+          throw new Error(payload?.error || payload?.message || 'MCP RPC 调用失败');
+        }
+        return payload;
+      }
       const response = await fetch('/api/' + route, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -510,7 +628,7 @@
         straightIn + straightOut + row.mergeInEdges.map((edge) => curve(edge, 0, 13)).join('') +
         row.branchOutEdges.map((edge) => curve(edge, 13, 26)).join('') +
         (commit.isHead ? circle(5.8, 'none', color, .65) : '') +
-        circle(commit.isMerge ? 3.8 : 3, commit.isMerge ? '#141416' : color, color) + '</svg>';
+        circle(commit.isMerge ? 3.8 : 3, commit.isMerge ? 'var(--surface)' : color, color) + '</svg>';
     }
 
     function renderHistory() {
@@ -850,7 +968,30 @@
     });
 
     renderState();
-    refreshRepos();
+    if (mcpBridge) {
+      mcpApp = new mcpBridge.App({ name: 'Git Graph', version: '1.1.0' }, {});
+      mcpApp.onhostcontextchanged = applyHostCtx;
+      mcpApp.ontoolresult = (result) => {
+        const data = parseToolResultPayload(result);
+        if (Array.isArray(data?.repos)) {
+          bootedFromToolResult = true;
+          repos = data.repos;
+          const preferred = data.initialRepoPath || '';
+          const next = [preferred, selected].find((path) => repos.some((repo) => repo.path === path));
+          switchRepo(next || repos[0]?.path || '');
+          renderRepoOptions();
+          void refreshState();
+        }
+      };
+      mcpConnectPromise = mcpApp.connect().then(() => {
+        applyHostCtx(mcpApp.getHostContext());
+        if (!bootedFromToolResult) return refreshRepos();
+      }).catch((error) => {
+        notice(error?.message || '连接 Antigravity MCP App 失败', true);
+      });
+    } else {
+      refreshRepos();
+    }
   </script>
 </body>
 </html>
