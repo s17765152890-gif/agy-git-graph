@@ -1,0 +1,51 @@
+{
+  "name": "agy-git-graph",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "DSH-style Git changes, commit box, diff viewer, and multi-branch SVG commit graph side panel plugin for Google Antigravity 2.0.",
+  "license": "MIT",
+  "author": {
+    "name": "s17765152890-gif",
+    "url": "https://github.com/s17765152890-gif"
+  },
+  "homepage": "https://github.com/s17765152890-gif/agy-git-graph#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/s17765152890-gif/agy-git-graph.git"
+  },
+  "bugs": {
+    "url": "https://github.com/s17765152890-gif/agy-git-graph/issues"
+  },
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "agy",
+    "sidecar",
+    "git",
+    "git-graph",
+    "commit-graph",
+    "diff"
+  ],
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "bin": {
+    "agy-git-graph": "bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "assets/",
+    "skills/",
+    "sidecars/git_graph/sidecar.json",
+    "sidecars/git_graph/server.mjs",
+    "sidecars/git_graph/index.html",
+    "sidecars/git_graph/lib/",
+    "plugin.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test sidecars/git_graph/test/git-graph.test.mjs",
+    "standalone": "node sidecars/git_graph/server.mjs --standalone --port 0"
+  }
+}

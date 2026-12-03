@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git Graph</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f0f11;
+      --surface: #141416;
+      --surface-2: #1b1b1e;
+      --border: rgba(255,255,255,0.08);
+      --text: #ededef;
+      --text-secondary: #a1a1aa;
+      --muted: #71717a;
+      --ui-font-default: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      --ui-font: var(--ui-font-default);
+      --ui-font-weight: 400;
+      --mono: "Cascadia Code", Consolas, monospace;
+      --accent: #a5b4fc;
+      --green: #86efac;
+      --red: #fda4af;
+      --amber: #fcd34d;
+    }
+    /*__POWERTOOLS_FONT_CSS__*/
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex; flex-direction: column; overflow: hidden; background: var(--bg);
+      color: var(--text); font: var(--ui-font-weight) 12px/1.5 var(--ui-font);
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button, select, input, textarea {
+      min-width: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2);
+    }
+    button { cursor: pointer; padding: 3px 8px; }
+    button:hover:not(:disabled) { background: #29292e; }
+    button:disabled { opacity: .45; cursor: default; }
+    button:focus-visible, input:focus-visible, select:focus-visible,
+    textarea:focus-visible, summary:focus-visible, [role="separator"]:focus-visible {
+      outline: 1px solid var(--accent); outline-offset: -1px;
+    }
+    input, select { height: 28px; padding: 3px 7px; }
+    .icon { width: 28px; height: 28px; padding: 0; font: 17px/1 var(--ui-font); flex: none; }
+    .quiet { background: transparent; border-color: transparent; color: var(--text-secondary); }
+    .truncate { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .muted { color: var(--text-secondary); }
+    .mono { font-family: var(--mono); }
+    .toolbar {
+      display: flex; align-items: center; gap: 6px; padding: 9px 10px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    #repos { flex: 1 1 105px; width: 0; }
+    .branch {
+      max-width: 44%; padding: 3px 7px; display: flex; gap: 5px; align-items: center;
+      color: var(--accent); background: #1c1d2c; border-radius: 5px;
+    }
+    .branch-mark { color: #818cf8; flex: none; }
+    #branchCounts { color: var(--text-secondary); flex: none; white-space: nowrap; }
+    .repo-form {
+      display: flex; align-items: center; gap: 5px; padding: 7px 10px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .repo-form input { flex: 1; }
+    .notice { padding: 5px 10px; color: var(--text-secondary); overflow-wrap: anywhere; max-height: 6em; overflow: auto; }
+    .notice[data-error="true"] { color: var(--red); background: #361d26; }
+    main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .section-bar, .history-bar {
+      display: flex; align-items: center; gap: 6px; flex: none;
+      padding: 6px 10px; background: var(--surface);
+    }
+    .section-bar { border-bottom: 1px solid var(--border); }
+    .section-bar button { display: flex; align-items: center; gap: 6px; border: 0; padding: 1px 3px; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2 { font-size: 13px; font-weight: 650; }
+    .caret { display: inline-block; width: 10px; color: var(--muted); font-size: 10px; }
+    [aria-expanded="true"] > .caret { transform: rotate(90deg); }
+    .count { color: var(--text-secondary); font: 10px var(--mono); }
+    #changes { flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; }
+    #changesBody {
+      max-height: min(var(--changes-size, 250px), 60dvh); min-height: 0;
+      overflow: auto; scrollbar-width: thin;
+    }
+    .commit-form { padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .commit-form textarea {
+      width: 100%; resize: vertical; min-height: 46px; max-height: 120px;
+      padding: 6px 8px; background: var(--bg);
+    }
+    .commit-form textarea::placeholder, input::placeholder { color: var(--text-secondary); }
+    .primary {
+      background: #4f46b6; border-color: #6b61df; font-weight: 650;
+      align-self: stretch; min-height: 27px;
+    }
+    .primary:hover:not(:disabled) { background: #6057d2; }
+    .change-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 4px; padding: 3px 10px; border-top: 1px solid var(--border);
+    }
+    .change-header button { background: transparent; }
+    .change-toggle { display: flex; align-items: center; gap: 5px; padding: 1px 2px; font-weight: 600; }
+    .action-all { padding: 1px 4px; font-size: 11px; }
+    .change-row { display: flex; align-items: center; min-height: 28px; padding: 0 8px 0 10px; }
+    .change-row:hover, .change-row:focus-within { background: var(--surface-2); }
+    .file-main {
+      flex: 1; display: flex; align-items: center; gap: 6px; text-align: left;
+      padding: 2px 3px; border: 0; background: transparent;
+    }
+    .file-main:hover:not(:disabled) { background: transparent; }
+    .file-dir { color: var(--text-secondary); font-size: 11px; }
+    .file-name { flex: 0 1 auto; }
+    .file-status {
+      display: grid; place-items: center; flex: 0 0 16px; height: 16px; border-radius: 4px;
+      color: var(--amber); background: #282117; font: 10px var(--mono);
+    }
+    .file-status[data-status="A"], .file-status[data-status="?"] { color: var(--green); background: #162820; }
+    .file-status[data-status="D"], .file-status[data-status="U"] { color: var(--red); background: #311b23; }
+    .file-status[data-status="R"], .file-status[data-status="C"] { color: #7dd3fc; background: #132534; }
+    .row-actions { display: flex; align-items: center; flex: none; opacity: 0; }
+    .change-row:hover .row-actions, .change-row:focus-within .row-actions,
+    .row-actions:has(.confirm) { opacity: 1; }
+    @media (hover: none) { .row-actions { opacity: 1; } }
+    .row-actions button { height: 23px; min-width: 22px; padding: 0 4px; }
+    .row-actions .confirm { color: var(--red); border-color: #723545; background: #331b24; }
+    #splitter {
+      flex: 0 0 7px; background: var(--surface); border-block: 1px solid var(--border);
+      cursor: row-resize; touch-action: none; display: grid; place-items: center;
+    }
+    #splitter::before { content: ""; height: 2px; width: 26px; background: #41414b; border-radius: 2px; }
+    #splitter:hover::before, #splitter:focus-visible::before { background: var(--accent); }
+    #history { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .history-bar { border-bottom: 1px solid var(--border); }
+    .history-bar h1 { white-space: nowrap; margin-right: 3px; }
+    #branchFilter { flex: 1 1 138px; width: 0; }
+    #search { flex: 0 1 128px; width: 0; min-width: 52px; }
+    #historyScroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+    #commitList { min-width: var(--history-min, 0px); }
+    .commit-row {
+      width: 100%; height: 26px; padding: 0 8px 0 2px; border: 0; border-radius: 0;
+      display: grid; grid-template-columns: var(--lane-width) minmax(0, 1fr) auto;
+      align-items: center; gap: 6px; text-align: left; background: var(--bg);
+    }
+    .commit-row:nth-child(even) { background: #121214; }
+    .commit-row:hover:not(:disabled), .commit-row[aria-current="true"] { background: #222331; }
+    .commit-row svg { display: block; overflow: hidden; }
+    .commit-center { display: flex; align-items: center; gap: 4px; overflow: hidden; min-width: 0; }
+    .subject { flex: 1 1 50px; }
+    .refs { flex: 0 2 auto; display: flex; gap: 3px; max-width: 64%; min-width: 0; overflow: hidden; }
+    .ref {
+      max-width: 118px; min-width: 18px; padding: 0 4px; border: 1px solid transparent;
+      border-radius: 4px; font-size: 10px; line-height: 15px;
+    }
+    .ref.head { color: #a7f3d0; background: #15352d; }
+    .ref.local { color: #bae6fd; background: #153045; }
+    .ref.remote { color: #cbd5e1; border-color: #374151; }
+    .ref.tag { color: var(--amber); background: #392b15; }
+    .commit-meta { display: flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 10px; }
+    .commit-author { max-width: 64px; }
+    @media (max-width: 440px) { .commit-author { display: none; } }
+    @media (max-width: 325px) { .commit-time { display: none; } .toolbar, .history-bar { gap: 4px; } }
+    .empty { padding: 8px 12px; color: var(--text-secondary); }
+    #more { display: block; margin: 8px auto; }
+    dialog {
+      inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: min(78dvh, 100%);
+      padding: 0; border: 1px solid #35353d; border-radius: 12px 12px 0 0;
+      background: var(--surface); color: var(--text);
+    }
+    dialog[open] { display: flex; flex-direction: column; }
+    dialog::backdrop { background: #0008; }
+    dialog header {
+      display: flex; align-items: center; gap: 6px; padding: 7px 9px;
+      background: var(--surface-2); border-bottom: 1px solid var(--border);
+    }
+    #drawerTitle { flex: 1; }
+    #drawerToggle, #drawerClose { flex: none; }
+    #drawerBody { min-height: 0; overflow: auto; scrollbar-width: thin; }
+    .drawer-summary { padding: 10px; display: grid; gap: 4px; }
+    .drawer-summary p, .commit-body { overflow-wrap: anywhere; }
+    .hash-line { display: flex; align-items: center; gap: 5px; }
+    .hash-line code { flex: 0 1 auto; overflow-wrap: anywhere; word-break: break-all; }
+    .commit-body { margin: 3px 0 0; white-space: pre-wrap; font: inherit; }
+    .commit-files { border-block: 1px solid var(--border); }
+    .commit-files button {
+      display: flex; width: 100%; align-items: center; gap: 6px;
+      border: 0; border-radius: 0; padding: 4px 10px; background: transparent; text-align: left;
+    }
+    .commit-files button[aria-current="true"] { background: #222331; }
+    .commit-files .file-path { flex: 1; }
+    .stat { font: 10px var(--mono); white-space: nowrap; }
+    .stat.add { color: var(--green); }
+    .stat.del { color: var(--red); }
+    .diff { margin: 0; overflow-x: auto; font: 11px/1.6 var(--mono); tab-size: 4; }
+    .diff span { display: block; min-width: 100%; width: max-content; padding: 0 9px; }
+    .diff .addition { color: var(--green); background: #162820; }
+    .diff .deletion { color: var(--red); background: #311b23; }
+    .diff .hunk { color: #a5b4fc; background: #1c2036; }
+    .diff .header { color: var(--text-secondary); background: var(--surface-2); }
+  </style>
+</head>
+<body>
+  <header class="toolbar">
+    <select id="repos" aria-label="Git 仓库"><option value="">选择仓库</option></select>
+    <button id="addToggle" class="icon quiet" type="button" title="添加仓库" aria-label="添加仓库"
+      aria-expanded="false" aria-controls="repoForm">+</button>
+    <span id="branchBadge" class="branch" hidden>
+      <span class="branch-mark" aria-hidden="true">⑂</span>
+      <span id="branchName" class="truncate"></span>
+      <span id="branchCounts"></span>
+    </span>
+    <button id="refresh" class="icon quiet" type="button" title="刷新" aria-label="刷新">↻</button>
+  </header>
+  <form id="repoForm" class="repo-form" hidden>
+    <input id="repoPath" aria-label="仓库路径" placeholder="粘贴 Git 仓库路径" autocomplete="off">
+    <button type="submit">添加</button>
+    <button id="removeRepo" type="button" class="quiet" hidden>移除记录</button>
+  </form>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <main>
+    <section id="changes" aria-label="更改">
+      <div class="section-bar">
+        <h2><button id="changesToggle" type="button" aria-expanded="true" aria-controls="changesBody">
+          <span class="caret" aria-hidden="true">▸</span>更改 <span id="changeCount" class="count"></span>
+        </button></h2>
+      </div>
+      <div id="changesBody">
+        <form id="commitForm" class="commit-form">
+          <textarea id="message" rows="2" aria-label="提交信息" placeholder="输入提交信息 (Ctrl+Enter 提交)"></textarea>
+          <button id="commitButton" class="primary" type="submit" disabled>全部提交 (0)</button>
+        </form>
+        <div class="change-header">
+          <button class="change-toggle quiet" type="button" aria-expanded="true" aria-controls="staged">
+            <span class="caret" aria-hidden="true">▸</span>已暂存更改 <span id="stagedCount" class="count"></span>
+          </button>
+          <button id="unstageAll" class="action-all quiet" type="button" disabled>全部取消暂存</button>
+        </div>
+        <div id="staged"></div>
+        <div class="change-header">
+          <button class="change-toggle quiet" type="button" aria-expanded="true" aria-controls="unstaged">
+            <span class="caret" aria-hidden="true">▸</span>更改 <span id="unstagedCount" class="count"></span>
+          </button>
+          <button id="stageAll" class="action-all quiet" type="button" disabled>全部暂存</button>
+        </div>
+        <div id="unstaged"></div>
+      </div>
+    </section>
+    <div id="splitter" role="separator" aria-label="调整更改区域高度" aria-orientation="horizontal"
+      aria-controls="changesBody" tabindex="0"></div>
+    <section id="history" aria-label="提交图">
+      <div class="history-bar">
+        <h1>提交图</h1>
+        <select id="branchFilter" aria-label="分支筛选">
+          <option value="all">所有分支</option><option value="current">当前分支</option>
+        </select>
+        <input type="search" id="search" aria-label="搜索提交信息" placeholder="搜索提交" autocomplete="off">
+      </div>
+      <div id="historyScroll">
+        <div id="commitList"></div>
+        <p id="historyEmpty" class="empty">选择或添加 Git 仓库。</p>
+        <button id="more" type="button" hidden>加载更多</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="drawer" aria-labelledby="drawerTitle">
+    <header>
+      <h2 id="drawerTitle" class="truncate">Diff</h2>
+      <button id="drawerToggle" type="button" hidden></button>
+      <button id="drawerClose" class="icon quiet" type="button" aria-label="关闭 Diff">×</button>
+    </header>
+    <div id="drawerBody"></div>
+  </dialog>
+  <script>
+    'use strict';
+
+    const $ = (id) => document.getElementById(id);
+    const lanes = ['#38bdf8', '#4ade80', '#f472b6', '#fbbf24', '#a78bfa', '#fb7185', '#2dd4bf', '#fb923c'];
+    const pageSize = 80;
+    const timeFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
+    const relativeFormat = new Intl.RelativeTimeFormat('zh-CN', { numeric: 'auto' });
+    const emptyStatus = { staged: [], unstaged: [] };
+    let selected = '';
+    let repos = [];
+    let repoState = null;
+    let stateRequest = 0;
+    let workspaceRequest = 0;
+    let displayedLimit = pageSize;
+    let pendingDiscard = '';
+    let searchTimer;
+    let mutating = false;
+    let loading = false;
+    let drawerView = null;
+    let drawerRequest = 0;
+    let fileRequest = 0;
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+      })[char]);
+    }
+
+    function notice(message = '', isError = false) {
+      $('notice').textContent = message;
+      $('notice').hidden = !message;
+      $('notice').dataset.error = isError;
+    }
+
+    async function api(route, data = {}) {
+      const response = await fetch('/api/' + route, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const result = await response.json();
+      if (!response.ok || result.ok === false) {
+        throw new Error(result.error || result.message || ('HTTP ' + response.status));
+      }
+      return result;
+    }
+
+    function repoApi(route, data, path = selected) {
+      return api('repo/' + route, { repoPath: path, ...data });
+    }
+
+    function switchRepo(path) {
+      if (path === selected) return;
+      stateRequest++;
+      loading = false;
+      selected = path;
+      repoState = null;
+      displayedLimit = pageSize;
+      pendingDiscard = '';
+      $('branchFilter').value = 'all';
+      $('search').value = '';
+      $('message').value = '';
+      $('historyScroll').scrollTop = 0;
+      if ($('drawer').open) $('drawer').close();
+      renderState();
+    }
+
+    function renderRepoOptions() {
+      $('repos').innerHTML = repos.length ? repos.map((repo) => {
+        const info = escapeHtml(repo.path);
+        return '<option value="' + info + '" title="' + info + '">' + escapeHtml(repo.name) + '</option>';
+      }).join('') : '<option value="">选择仓库</option>';
+      $('repos').value = selected;
+      $('repos').title = selected;
+      $('removeRepo').hidden = !repos.find((repo) => repo.path === selected)?.isCustom;
+    }
+
+    async function refreshRepos(preferred = '') {
+      const request = ++workspaceRequest;
+      notice('正在查找 Git 仓库…');
+      try {
+        const result = await api('workspaces');
+        if (request !== workspaceRequest) return;
+        repos = result.repos;
+        const next = [preferred, selected].find((path) => repos.some((repo) => repo.path === path));
+        switchRepo(next || repos[0]?.path || '');
+        renderRepoOptions();
+        await refreshState();
+      } catch (error) {
+        if (request === workspaceRequest) notice(error.message, true);
+      }
+    }
+
+    async function refreshState({ limit = displayedLimit, resetScroll = false, retry = true } = {}) {
+      const request = ++stateRequest;
+      if (!selected) {
+        loading = false;
+        notice();
+        renderState();
+        return;
+      }
+      const branch = $('branchFilter').value;
+      const scope = branch === 'all' || branch === 'current' ? branch : 'branch';
+      loading = true;
+      updateControls();
+      notice(repoState ? '' : '正在读取 Git 仓库…');
+      try {
+        const result = await repoApi('state', { scope, branch, search: $('search').value, limit });
+        if (request !== stateRequest) return;
+        repoState = result;
+        displayedLimit = limit;
+        pendingDiscard = '';
+        if (resetScroll) $('historyScroll').scrollTop = 0;
+        notice();
+        renderState();
+      } catch (error) {
+        if (request !== stateRequest) return;
+        if (scope === 'branch' && retry && error.message.includes('找不到该分支')) {
+          $('branchFilter').value = 'all';
+          await refreshState({ limit: pageSize, resetScroll: true, retry: false });
+        } else {
+          notice(error.message, true);
+        }
+      } finally {
+        if (request === stateRequest) {
+          loading = false;
+          updateControls();
+        }
+      }
+    }
+
+    function renderState() {
+      const repo = repoState?.repo;
+      $('branchBadge').hidden = !repo;
+      $('branchName').textContent = repo?.detached ? '分离 HEAD ' + repo.branch : (repo?.branch || '');
+      $('branchCounts').textContent = [repo?.ahead ? '↑' + repo.ahead : '', repo?.behind ? '↓' + repo.behind : '']
+        .filter(Boolean).join(' ');
+      $('branchBadge').title = repo?.branch ? [repo.branch, repo.upstream].filter(Boolean).join(' · ') : '';
+      renderChanges();
+      renderBranchFilter();
+      renderHistory();
+      updateControls();
+    }
+
+    function renderBranchFilter() {
+      const filter = $('branchFilter');
+      const value = filter.value;
+      const { local = [], remote = [] } = repoState?.branches || {};
+      const group = (label, prefix, names) => {
+        if (!names.length) return '';
+        return '<optgroup label="' + label + '">' + names.map((name) => {
+          return '<option value="' + prefix + escapeHtml(name) + '">' + escapeHtml(name) + '</option>';
+        }).join('') + '</optgroup>';
+      };
+      filter.innerHTML = '<option value="all">所有分支</option><option value="current">当前分支</option>' +
+        group('本地分支', 'refs/heads/', local) + group('远端分支', 'refs/remotes/', remote);
+      filter.value = [...filter.options].some((option) => option.value === value) ? value : 'all';
+    }
+
+    function renderChanges() {
+      const { staged, unstaged } = repoState?.status || emptyStatus;
+      $('stagedCount').textContent = staged.length;
+      $('unstagedCount').textContent = unstaged.length;
+      $('changeCount').textContent = staged.length + unstaged.length || '';
+      $('staged').innerHTML = changeRows(staged, true);
+      $('unstaged').innerHTML = changeRows(unstaged, false);
+    }
+
+    function changeRows(items, staged) {
+      return items.map((item, index) => {
+        const confirming = !staged && item.path === pendingDiscard;
+        const pathTitle = escapeHtml(item.origPath ? item.origPath + ' → ' + item.path : item.path);
+        const status = escapeHtml(item.status);
+        const discard = item.conflict || staged ? '' : '<button type="button" class="quiet' +
+          (confirming ? ' confirm' : '') + '" data-action="discard" title="' +
+          (confirming ? '确认放弃更改' : '放弃更改') + '" aria-label="放弃更改">' +
+          (confirming ? '确认放弃' : '↺') + '</button>';
+        return '<div class="change-row" data-index="' + index + '">' +
+          '<button type="button" class="file-main" data-action="working-diff" title="' + pathTitle + '">' +
+          '<span class="file-status" data-status="' + status + '">' + status + '</span>' +
+          '<span class="file-name truncate">' + escapeHtml(item.fileName) + '</span>' +
+          '<span class="file-dir truncate">' + escapeHtml(item.dir) + '</span></button>' +
+          '<div class="row-actions">' + discard +
+          '<button type="button" class="quiet" data-action="' + (staged ? 'unstage' : 'stage') +
+          '" aria-label="' + (staged ? '取消暂存' : '暂存') + '" title="' + (staged ? '取消暂存' : '暂存') + '">' +
+          (staged ? '−' : '+') + '</button></div></div>';
+      }).join('');
+    }
+
+    function updateControls() {
+      const { staged, unstaged } = repoState?.status || emptyStatus;
+      const count = staged.length || unstaged.length;
+      $('commitButton').textContent = (staged.length ? '提交已暂存' : '全部提交') + ' (' + count + ')';
+      $('commitButton').disabled = mutating || !count || !$('message').value.trim();
+      $('stageAll').disabled = mutating || !unstaged.length;
+      $('unstageAll').disabled = mutating || !staged.length;
+      $('more').disabled = loading || mutating;
+      $('branchFilter').disabled = !selected;
+      $('search').disabled = !selected;
+      $('drawerToggle').disabled = mutating;
+      for (const button of document.querySelectorAll('.row-actions button')) button.disabled = mutating;
+    }
+
+    function dateText(timestamp) {
+      return timeFormat.format(new Date(timestamp * 1000));
+    }
+
+    function relativeTime(timestamp) {
+      const seconds = Math.round(timestamp - Date.now() / 1000);
+      for (const [unit, size] of [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]]) {
+        if (Math.abs(seconds) >= size) return relativeFormat.format(Math.trunc(seconds / size), unit);
+      }
+      return Math.abs(seconds) < 5 ? '刚刚' : relativeFormat.format(seconds, 'second');
+    }
+
+    function graphSvg(commit, width) {
+      const row = commit.graphRow;
+      const x = (lane) => 7 + lane * 14;
+      const path = (d, color) => '<path d="' + d + '" stroke="' + lanes[color] +
+        '" stroke-width="1.4" fill="none"/>';
+      const line = (lane, top, bottom, color) => path('M' + x(lane) + ' ' + top + ' V' + bottom, color);
+      const curve = (edge, start, end) => {
+        const a = x(edge.fromLane);
+        const b = x(edge.toLane);
+        const middle = (start + end) / 2;
+        return path('M' + a + ' ' + start + ' C' + a + ' ' + middle + ' ' + b + ' ' + middle +
+          ' ' + b + ' ' + end, edge.colorIndex);
+      };
+      const straightIn = row.inLanes.includes(row.lane) ? line(row.lane, 0, 13, row.colorIndex) : '';
+      const straightOut = row.outLanes.includes(row.lane) && !row.branchOutEdges.some((edge) => edge.toLane === row.lane)
+        ? line(row.lane, 13, 26, row.colorIndex) : '';
+      const color = lanes[row.colorIndex];
+      const circle = (radius, fill, stroke, opacity = 1) => '<circle cx="' + x(row.lane) +
+        '" cy="13" r="' + radius + '" fill="' + fill + '" stroke="' + stroke +
+        '" stroke-width="1.3" opacity="' + opacity + '"/>';
+      return '<svg aria-hidden="true" width="' + width + '" height="26" viewBox="0 0 ' + width + ' 26">' +
+        row.passThroughLanes.map((rail) => line(rail.lane, 0, 26, rail.colorIndex)).join('') +
+        straightIn + straightOut + row.mergeInEdges.map((edge) => curve(edge, 0, 13)).join('') +
+        row.branchOutEdges.map((edge) => curve(edge, 13, 26)).join('') +
+        (commit.isHead ? circle(5.8, 'none', color, .65) : '') +
+        circle(commit.isMerge ? 3.8 : 3, commit.isMerge ? '#141416' : color, color) + '</svg>';
+    }
+
+    function renderHistory() {
+      const commits = repoState?.commits || [];
+      const width = Math.max(1, repoState?.maxLanes || 0) * 14;
+      $('commitList').style.setProperty('--lane-width', width + 'px');
+      $('commitList').style.setProperty('--history-min', commits.length ? (width + 120) + 'px' : '0px');
+      $('commitList').innerHTML = commits.map((commit, index) => {
+        const title = escapeHtml([commit.subject, commit.hash, dateText(commit.timestamp)].join('\n'));
+        const refs = commit.parsedRefs.map((ref) => {
+          return '<span class="ref truncate ' + escapeHtml(ref.type) + '" title="' + escapeHtml(ref.name) +
+            '">' + escapeHtml(ref.name) + '</span>';
+        }).join('');
+        return '<button type="button" class="commit-row" data-index="' + index + '" title="' + title +
+          '" aria-current="' + (drawerView?.hash === commit.hash) + '">' + graphSvg(commit, width) +
+          '<span class="commit-center">' + (refs ? '<span class="refs">' + refs + '</span>' : '') +
+          '<span class="subject truncate">' + escapeHtml(commit.subject) + '</span></span>' +
+          '<span class="commit-meta"><span class="commit-time">' + escapeHtml(relativeTime(commit.timestamp)) +
+          '</span><span class="commit-author truncate">' + escapeHtml(commit.author) + '</span></span></button>';
+      }).join('');
+      $('historyEmpty').hidden = commits.length > 0;
+      $('historyEmpty').textContent = !selected ? '选择或添加 Git 仓库。' :
+        !repoState ? '正在读取提交记录…' : $('search').value.trim() ? '未找到匹配的提交。' : '暂无提交。';
+      $('more').hidden = !repoState?.hasMore;
+    }
+
+    async function mutate(action, data, after = () => {}) {
+      if (!selected || mutating) return;
+      const path = selected;
+      mutating = true;
+      pendingDiscard = '';
+      updateControls();
+      notice();
+      try {
+        await repoApi(action, data, path);
+        if (selected === path) {
+          after();
+          await refreshState();
+        }
+      } catch (error) {
+        if (selected === path) {
+          await refreshState();
+          if (selected !== path) return;
+          if ($('drawer').open) {
+            const target = $('drawerError');
+            if (target) target.textContent = error.message;
+          } else {
+            notice(error.message, true);
+          }
+        }
+      } finally {
+        mutating = false;
+        updateControls();
+      }
+    }
+
+    function diffMarkup(result) {
+      if (result.binary) return '<p class="empty">二进制文件</p>';
+      if (!result.diff) return '<p class="empty">没有可显示的文本差异。</p>';
+      const lines = result.diff.replace(/\n$/, '').split('\n');
+      const groups = [];
+      for (const line of lines) {
+        let type = '';
+        if (/^(diff --git |index |--- |\+\+\+ )/.test(line)) type = 'header';
+        else if (line.startsWith('@@')) type = 'hunk';
+        else if (line.startsWith('+')) type = 'addition';
+        else if (line.startsWith('-')) type = 'deletion';
+        const previous = groups.at(-1);
+        if (previous?.type === type) previous.lines.push(line || ' ');
+        else groups.push({ type, lines: [line || ' '] });
+      }
+      const formatted = groups.map(({ type, lines }) =>
+        '<span class="' + type + '">' + escapeHtml(lines.join('\n')) + '</span>').join('');
+      return '<pre class="diff">' + formatted + '</pre>' +
+        (result.truncated ? '<p class="empty">差异已截断至 200 KB。</p>' : '');
+    }
+
+    function drawerStart(view, title) {
+      const request = ++drawerRequest;
+      fileRequest++;
+      drawerView = view;
+      $('drawerTitle').textContent = title;
+      $('drawerTitle').title = title;
+      $('drawerToggle').hidden = view.kind !== 'working';
+      $('drawerToggle').textContent = view.staged ? '取消暂存' : '暂存';
+      $('drawerBody').innerHTML = '<p id="drawerError" role="alert"></p><div id="drawerContent"><p class="empty">正在加载…</p></div>';
+      $('drawerBody').scrollTop = 0;
+      if (!$('drawer').open) $('drawer').showModal();
+      updateControls();
+      return request;
+    }
+
+    function drawerError(error) {
+      $('drawerContent').innerHTML = '<p class="empty" role="alert">' + escapeHtml(error.message) + '</p>';
+    }
+
+    async function openWorking(item, staged) {
+      const request = drawerStart({ kind: 'working', item, staged }, (staged ? '已暂存 · ' : '') + item.path);
+      try {
+        const result = await repoApi('working-diff', { filePath: item.path, staged });
+        if (request === drawerRequest && $('drawer').open) $('drawerContent').innerHTML = diffMarkup(result);
+      } catch (error) {
+        if (request === drawerRequest && $('drawer').open) drawerError(error);
+      }
+    }
+
+    async function openCommit(commit) {
+      const request = drawerStart({ kind: 'commit', hash: commit.hash }, commit.subject || commit.shortHash);
+      try {
+        const detail = await repoApi('commit-detail', { hash: commit.hash });
+        if (request !== drawerRequest || !$('drawer').open) return;
+        drawerView.detail = detail;
+        const files = detail.files.map((file, index) => {
+          const path = file.origPath ? file.origPath + ' → ' + file.path : file.path;
+          return '<button type="button" data-file="' + index + '" title="' + escapeHtml(path) + '">' +
+            '<span class="file-status" data-status="' + escapeHtml(file.status) + '">' + escapeHtml(file.status) +
+            '</span><span class="file-path truncate">' + escapeHtml(path) + '</span>' +
+            (file.binary ? '<span class="muted">二进制</span>' :
+              '<span class="stat add">+' + escapeHtml(file.added ?? 0) + '</span>' +
+              '<span class="stat del">−' + escapeHtml(file.deleted ?? 0) + '</span>') + '</button>';
+        }).join('');
+        $('drawerContent').innerHTML = '<div class="drawer-summary">' +
+          '<div class="hash-line"><code>' + escapeHtml(detail.hash) + '</code>' +
+          '<button type="button" data-copy class="quiet">复制</button></div>' +
+          '<p class="muted">' + escapeHtml(detail.author + ' · ' + dateText(detail.timestamp)) + '</p>' +
+          (detail.body ? '<pre class="commit-body">' + escapeHtml(detail.body) + '</pre>' : '') + '</div>' +
+          (files ? '<div class="commit-files">' + files + '</div>' : '<p class="empty">此提交没有文件差异。</p>') +
+          '<div id="commitFileDiff"></div>';
+      } catch (error) {
+        if (request === drawerRequest && $('drawer').open) drawerError(error);
+      }
+    }
+
+    async function openCommitFile(button) {
+      const request = ++fileRequest;
+      const { detail } = drawerView;
+      const file = detail.files[Number(button.dataset.file)];
+      const output = $('commitFileDiff');
+      for (const item of document.querySelectorAll('[data-file]')) {
+        item.setAttribute('aria-current', String(item === button));
+      }
+      output.innerHTML = '<p class="empty">正在加载差异…</p>';
+      try {
+        const result = await repoApi('commit-file-diff', {
+          hash: detail.hash, filePath: file.path, origPath: file.origPath,
+        });
+        if (request === fileRequest && $('drawer').open) output.innerHTML = diffMarkup(result);
+      } catch (error) {
+        if (request === fileRequest && $('drawer').open) output.innerHTML =
+          '<p class="empty" role="alert">' + escapeHtml(error.message) + '</p>';
+      }
+    }
+
+    async function copyHash(button) {
+      const hash = drawerView.detail.hash;
+      try {
+        await navigator.clipboard.writeText(hash);
+        button.textContent = '已复制';
+      } catch {
+        const code = button.previousElementSibling;
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = document.execCommand('copy') ? '已复制' : '请手动复制';
+      }
+    }
+
+    function toggleRepoForm(open) {
+      $('repoForm').hidden = !open;
+      $('addToggle').setAttribute('aria-expanded', String(open));
+      if (open) $('repoPath').focus();
+    }
+
+    function setExpanded(button, expanded) {
+      const section = $(button.getAttribute('aria-controls'));
+      section.hidden = !expanded;
+      button.setAttribute('aria-expanded', String(expanded));
+      if (button.id === 'changesToggle') $('splitter').hidden = !expanded;
+    }
+
+    function resizeChanges(height) {
+      const clamped = Math.max(48, Math.min(Math.round(window.innerHeight * .60), height));
+      $('changesBody').style.setProperty('--changes-size', clamped + 'px');
+    }
+
+    $('splitter').addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      const splitter = event.currentTarget;
+      const start = event.clientY;
+      const height = $('changesBody').clientHeight;
+      splitter.setPointerCapture(event.pointerId);
+      splitter.onpointermove = (move) => resizeChanges(height + move.clientY - start);
+      splitter.onlostpointercapture = () => { splitter.onpointermove = null; };
+    });
+    $('splitter').addEventListener('keydown', (event) => {
+      if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+      event.preventDefault();
+      resizeChanges($('changesBody').clientHeight + (event.key === 'ArrowDown' ? 20 : -20));
+    });
+
+    $('changesToggle').onclick = (event) => {
+      const button = event.currentTarget;
+      setExpanded(button, button.getAttribute('aria-expanded') !== 'true');
+    };
+    for (const button of document.querySelectorAll('.change-toggle')) {
+      button.onclick = () => setExpanded(button, button.getAttribute('aria-expanded') !== 'true');
+    }
+
+    $('repos').onchange = (event) => {
+      switchRepo(event.target.value);
+      renderRepoOptions();
+      refreshState();
+    };
+    $('addToggle').onclick = () => toggleRepoForm($('repoForm').hidden);
+    $('refresh').onclick = () => refreshRepos();
+    $('repoForm').onsubmit = async (event) => {
+      event.preventDefault();
+      const dirPath = $('repoPath').value.trim();
+      if (!dirPath) return;
+      try {
+        const { repo } = await api('workspaces/add', { dirPath });
+        $('repoPath').value = '';
+        toggleRepoForm(false);
+        await refreshRepos(repo.path);
+      } catch (error) {
+        notice(error.message, true);
+      }
+    };
+    $('removeRepo').onclick = async () => {
+      try {
+        await api('workspaces/remove', { repoPath: selected });
+        toggleRepoForm(false);
+        await refreshRepos();
+      } catch (error) {
+        notice(error.message, true);
+      }
+    };
+
+    function updateFilter() {
+      clearTimeout(searchTimer);
+      refreshState({ limit: pageSize, resetScroll: true });
+    }
+    $('branchFilter').onchange = updateFilter;
+    $('search').oninput = () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(updateFilter, 240);
+    };
+    $('more').onclick = () => refreshState({ limit: displayedLimit + pageSize });
+    $('stageAll').onclick = () => mutate('stage', { all: true });
+    $('unstageAll').onclick = () => mutate('unstage', { all: true });
+    $('message').oninput = updateControls;
+    $('message').onkeydown = (event) => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+        event.preventDefault();
+        $('commitForm').requestSubmit();
+      }
+    };
+    $('commitForm').onsubmit = (event) => {
+      event.preventDefault();
+      if ($('commitButton').disabled) return;
+      const message = $('message').value;
+      const stageAllIfEmpty = !repoState.status.staged.length;
+      mutate('commit', { message, stageAllIfEmpty }, () => {
+        if ($('message').value === message) $('message').value = '';
+      });
+    };
+
+    function stageChange(action, item, after) {
+      const paths = action === 'stage' && item.status === 'R' && item.origPath
+        ? [item.origPath, item.path] : [item.path];
+      return mutate(action, { paths }, after);
+    }
+
+    for (const section of ['staged', 'unstaged']) {
+      $(section).onclick = (event) => {
+        const button = event.target.closest('[data-action]');
+        if (!button) return;
+        const item = repoState?.status[section][Number(button.closest('.change-row').dataset.index)];
+        if (!item) return;
+        const { action } = button.dataset;
+        if (action === 'working-diff') {
+          openWorking(item, section === 'staged');
+        } else if (action === 'discard') {
+          if (pendingDiscard === item.path) {
+            mutate('discard', { filePath: item.path, untracked: item.untracked });
+          } else {
+            pendingDiscard = item.path;
+            renderChanges();
+            updateControls();
+            $(section).querySelector('.confirm')?.focus();
+          }
+        } else {
+          stageChange(action, item);
+        }
+      };
+    }
+    $('commitList').onclick = (event) => {
+      const row = event.target.closest('.commit-row');
+      if (row) openCommit(repoState.commits[Number(row.dataset.index)]);
+    };
+    $('drawerBody').onclick = (event) => {
+      const button = event.target.closest('[data-file], [data-copy]');
+      if (!button) return;
+      if (button.hasAttribute('data-copy')) copyHash(button);
+      else openCommitFile(button);
+    };
+    $('drawerClose').onclick = () => $('drawer').close();
+    $('drawer').onclose = () => {
+      if ($('drawer').open) return;
+      drawerRequest++;
+      fileRequest++;
+      drawerView = null;
+    };
+    $('drawerToggle').onclick = async () => {
+      const view = drawerView;
+      if (view?.kind !== 'working') return;
+      let changed = false;
+      await stageChange(view.staged ? 'unstage' : 'stage', view.item, () => { changed = true; });
+      if (!changed || view !== drawerView || !$('drawer').open) return;
+      const next = (view.staged ? repoState?.status.unstaged : repoState?.status.staged)
+        ?.find((item) => item.path === view.item.path);
+      if (next) await openWorking(next, !view.staged);
+      else $('drawer').close();
+    };
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || $('drawer').open) return;
+      if (pendingDiscard) {
+        pendingDiscard = '';
+        renderChanges();
+        updateControls();
+      } else if (!$('repoForm').hidden) {
+        toggleRepoForm(false);
+        $('addToggle').focus();
+      }
+    });
+
+    renderState();
+    refreshRepos();
+  </script>
+</body>
+</html>

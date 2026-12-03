@@ -1,0 +1,18 @@
+{
+  "name": "agy-git-graph",
+  "displayName": "Git Graph (提交图)",
+  "version": "1.0.0",
+  "description": "在 Antigravity 右侧侧边栏查看 Git 工作区更改、提交代码、按分支筛选并浏览多分支可视化提交图（Commit Graph）与单次提交 Diff。",
+  "author": {
+    "name": "s17765152890-gif",
+    "url": "https://github.com/s17765152890-gif"
+  },
+  "homepage": "https://github.com/s17765152890-gif/agy-git-graph",
+  "repository": "https://github.com/s17765152890-gif/agy-git-graph",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开 Git Graph 提交图侧边栏",
+    "查看当前仓库的 Git 分支提交线和未提交更改",
+    "在 Git Graph 面板检查最近提交的 Diff"
+  ]
+}
