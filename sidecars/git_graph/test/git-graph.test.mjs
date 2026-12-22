@@ -462,7 +462,8 @@ test('cdp-sidebar resolves DevToolsActivePort, reads port safely, and generates 
   const script = buildSidebarInjectionScript({ sidecarId: 'agy-git-graph/git_graph' });
   assert.doesNotThrow(() => new Script(script));
   assert.match(script, /agy-git-graph\/git_graph/);
-  assert.match(script, /data-agy-codex-sync-root="sidebar-btn"/);
+  assert.match(script, /document\.querySelector\('\[data-testid="sidebar-navigation-items"\]'\) \|\| customizations\?\.parentElement/);
+  assert.match(script, /data-testid="new-conversation-button"/);
   assert.match(script, /data-agy-powertools-root="management"/);
   assert.match(script, /TAB_TITLES\.includes\(text\)/);
   assert.match(script, /querySelectorAll\([\s\S]*data-visible="true"/);

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const INJECT_VERSION = '1.2.2';
+const INJECT_VERSION = '1.2.3';
 const SIDECAR_ID = 'agy-git-graph/git_graph';
 
 /**
@@ -174,12 +174,12 @@ export function buildSidebarInjectionScript({ sidecarId = SIDECAR_ID } = {}) {
 
     const mountSidebarButton = () => {
       const customizations = document.querySelector('a[href="/customizations"]');
-      const navContainer = customizations?.parentElement || document.querySelector('[data-testid="sidebar-navigation-items"]');
+      const navContainer = document.querySelector('[data-testid="sidebar-navigation-items"]') || customizations?.parentElement;
       if (!navContainer) return;
 
-      const codexMount = navContainer.querySelector('[data-agy-codex-sync-root="sidebar-btn"]');
+      const newChatBtn = navContainer.querySelector('[data-testid="new-conversation-button"]');
       const powertoolsMount = navContainer.querySelector('[data-agy-powertools-root="management"]');
-      const anchor = codexMount || powertoolsMount || customizations;
+      const anchor = newChatBtn || powertoolsMount || customizations;
 
       let btn = navContainer.querySelector(\`[\${BTN_ATTR}="sidebar-btn"]\`);
       if (!btn) {
